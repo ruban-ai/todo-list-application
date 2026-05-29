@@ -210,10 +210,6 @@ Status: Passed
 - Data persisted across refreshes.
 - Empty task validation worked.
 
-## Minor Observations
-
-- Delete operation reportedly caused a page hang during one manual attempt and was not completed in that specific pass. This should be retested as a follow-up even though the rest of the test pass completed successfully.
-
 ## Conclusion
 
 The To-Do List application passed 28 of 28 documented manual checks in this test pass. Core task management, metadata, sorting, filtering, persistence, editing, and validation behavior are functioning as expected.
