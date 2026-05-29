@@ -3,16 +3,6 @@ import { stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { ValidationError } from './taskStore.js';
 
-// #region agent log
-function debugLog(hypothesisId, location, message, data) {
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '052dfc' },
-    body: JSON.stringify({ sessionId: '052dfc', hypothesisId, location, message, data, timestamp: Date.now() })
-  }).catch(() => {});
-}
-// #endregion
-
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 const STATIC_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -29,9 +19,6 @@ export function createApp({ store, publicDir }) {
   return async function app(req, res) {
     try {
       const url = new URL(req.url, 'http://localhost');
-      // #region agent log
-      debugLog('request', 'src/app.js:app', 'incoming request', { method: req.method, path: url.pathname, search: url.search });
-      // #endregion
 
       if (url.pathname.startsWith('/api/tasks')) {
         await handleTasks(req, res, url, store);
@@ -74,9 +61,6 @@ async function handleTasks(req, res, url, store) {
 
     const allTasks = await store.list('all');
     const tasks = filter === 'all' ? allTasks : await store.list(filter);
-    // #region agent log
-    debugLog('A/D', 'src/app.js:handleTasks:GET', 'list result', { filter, returned: tasks.length, total: allTasks.length, remaining: allTasks.filter((t) => !t.completed).length, completed: allTasks.filter((t) => t.completed).length });
-    // #endregion
     sendJson(res, 200, {
       tasks,
       counts: {
@@ -90,25 +74,16 @@ async function handleTasks(req, res, url, store) {
 
   if (req.method === 'POST' && url.pathname === '/api/tasks') {
     const body = await readJson(req);
-    // #region agent log
-    debugLog('E', 'src/app.js:handleTasks:POST', 'create input', { title: body.title, recurrence: body.recurrence, priority: body.priority, category: body.category });
-    // #endregion
     const task = await store.create(body.title, body.recurrence, {
       priority: body.priority,
       category: body.category
     });
-    // #region agent log
-    debugLog('E', 'src/app.js:handleTasks:POST', 'create result', { id: task.id, title: task.title, recurrence: task.recurrence, priority: task.priority, category: task.category });
-    // #endregion
     sendJson(res, 201, { task });
     return;
   }
 
   if (req.method === 'PATCH' && taskId) {
     const body = await readJson(req);
-    // #region agent log
-    debugLog('C/general', 'src/app.js:handleTasks:PATCH', 'update input', { taskId, changes: body });
-    // #endregion
     const task = await store.update(taskId, {
       ...(Object.hasOwn(body, 'title') ? { title: body.title } : {}),
       ...(Object.hasOwn(body, 'completed') ? { completed: body.completed } : {}),
@@ -127,9 +102,6 @@ async function handleTasks(req, res, url, store) {
   }
 
   if (req.method === 'DELETE' && taskId) {
-    // #region agent log
-    debugLog('general', 'src/app.js:handleTasks:DELETE', 'delete one', { taskId });
-    // #endregion
     const deleted = await store.delete(taskId);
 
     if (!deleted) {
@@ -204,10 +176,7 @@ async function serveStatic(req, res, url, publicDir) {
 
     res.writeHead(200, {
       'content-length': fileStat.size,
-      'content-type': STATIC_TYPES[extname(filePath)] ?? 'application/octet-stream',
-      // #region agent log
-      'cache-control': 'no-store'
-      // #endregion
+      'content-type': STATIC_TYPES[extname(filePath)] ?? 'application/octet-stream'
     });
 
     if (req.method === 'HEAD') {

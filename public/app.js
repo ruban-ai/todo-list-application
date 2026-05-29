@@ -1,8 +1,6 @@
-// #region agent log
-fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'load',location:'public/app.js:module-load',message:'instrumented app.js loaded',data:{href:location.href},timestamp:Date.now()})}).catch(()=>{});
-// #endregion
 const state = {
   filter: 'all',
+  categoryFilter: 'all',
   sort: 'created',
   tasks: [],
   counts: { total: 0, remaining: 0, completed: 0 },
@@ -34,10 +32,17 @@ const elements = {
   error: document.querySelector('#form-error'),
   list: document.querySelector('#task-list'),
   empty: document.querySelector('#empty-state'),
-  count: document.querySelector('#task-count'),
+  countAll: document.querySelector('#count-all'),
+  countActive: document.querySelector('#count-active'),
+  countCompleted: document.querySelector('#count-completed'),
+  metricRemaining: document.querySelector('#metric-remaining'),
+  metricCompleted: document.querySelector('#metric-completed'),
+  metricTotal: document.querySelector('#metric-total'),
   clearCompleted: document.querySelector('#clear-completed'),
   sort: document.querySelector('#sort-tasks'),
-  filters: document.querySelectorAll('.filter-button')
+  viewSummary: document.querySelector('#view-summary'),
+  categoryList: document.querySelector('#category-list'),
+  filters: document.querySelectorAll('.nav-button[data-filter]')
 };
 
 elements.title.addEventListener('input', updateAddButton);
@@ -82,10 +87,7 @@ elements.repeatForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'E',location:'public/app.js:repeatForm.submit',message:'creating task',data:{title,options},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
-  const createdResp = await request('/api/tasks', {
+  await request('/api/tasks', {
     method: 'POST',
     body: JSON.stringify({
       title,
@@ -94,9 +96,6 @@ elements.repeatForm.addEventListener('submit', async (event) => {
       category: options.category
     })
   });
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'E',location:'public/app.js:repeatForm.submit',message:'created task response',data:{task:createdResp&&createdResp.task},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
 
   addCategory(options.category);
   closeRepeatDialog();
@@ -109,10 +108,21 @@ elements.repeatForm.addEventListener('submit', async (event) => {
 elements.repeatCancel.addEventListener('click', closeRepeatDialog);
 
 elements.filters.forEach((button) => {
-  button.addEventListener('click', async () => {
+  button.addEventListener('click', () => {
     state.filter = button.dataset.filter;
-    await loadTasks();
+    render();
   });
+});
+
+elements.categoryList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-category-filter]');
+
+  if (!button) {
+    return;
+  }
+
+  state.categoryFilter = button.dataset.categoryFilter;
+  render();
 });
 
 elements.clearCompleted.addEventListener('click', async () => {
@@ -155,9 +165,6 @@ elements.list.addEventListener('change', async (event) => {
   }
 
   const item = event.target.closest('.task-item');
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'C',location:'public/app.js:list.change',message:'toggle completed',data:{id:item.dataset.id,checked:event.target.checked,editingId:state.editingId,editingThis:state.editingId===item.dataset.id},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   await request(`/api/tasks/${encodeURIComponent(item.dataset.id)}`, {
     method: 'PATCH',
     body: JSON.stringify({ completed: event.target.checked })
@@ -208,12 +215,9 @@ elements.list.addEventListener('reset', () => {
 });
 
 async function loadTasks() {
-  const data = await request(`/api/tasks?filter=${state.filter}`);
+  const data = await request('/api/tasks');
   state.tasks = data.tasks;
   state.counts = data.counts;
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'A/D',location:'public/app.js:loadTasks',message:'loaded tasks',data:{filter:state.filter,returned:data.tasks.length,counts:data.counts,categorySelected:elements.category.value,editingId:state.editingId},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   learnCategoriesFromTasks(data.tasks);
   showError('');
   render();
@@ -230,9 +234,6 @@ async function request(url, options = {}) {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({ error: 'Request failed.' }));
-    // #region agent log
-    fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'general',location:'public/app.js:request',message:'request failed',data:{url,method:options.method??'GET',status:response.status,error:payload.error},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
     throw new Error(payload.error ?? 'Request failed.');
   }
 
@@ -244,18 +245,64 @@ async function request(url, options = {}) {
 }
 
 function render() {
+  const visibleTasks = sortTasks(filterTasks(state.tasks), state.sort);
+
   elements.filters.forEach((button) => {
     button.classList.toggle('active', button.dataset.filter === state.filter);
   });
 
-  elements.count.textContent = formatRemaining(state.counts.remaining);
+  elements.countAll.textContent = state.counts.total;
+  elements.countActive.textContent = state.counts.remaining;
+  elements.countCompleted.textContent = state.counts.completed;
+  elements.metricRemaining.textContent = state.counts.remaining;
+  elements.metricCompleted.textContent = state.counts.completed;
+  elements.metricTotal.textContent = state.counts.total;
   elements.clearCompleted.disabled = state.counts.completed === 0;
-  elements.empty.hidden = state.tasks.length > 0;
+  elements.empty.hidden = visibleTasks.length > 0;
   elements.sort.value = state.sort;
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'A',location:'public/app.js:render',message:'render',data:{filter:state.filter,sort:state.sort,visibleTasks:state.tasks.length,emptyHidden:elements.empty.hidden,emptyText:elements.empty.textContent,remaining:state.counts.remaining,completed:state.counts.completed},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
-  elements.list.replaceChildren(...sortTasks(state.tasks, state.sort).map(renderTask));
+  elements.viewSummary.textContent = formatViewSummary(visibleTasks.length);
+  renderCategoryNav();
+  elements.list.replaceChildren(...visibleTasks.map(renderTask));
+}
+
+function filterTasks(tasks) {
+  return tasks.filter((task) => {
+    const statusMatches =
+      state.filter === 'all' ||
+      (state.filter === 'active' && !task.completed) ||
+      (state.filter === 'completed' && task.completed);
+    const categoryMatches = state.categoryFilter === 'all' || task.category === state.categoryFilter;
+    return statusMatches && categoryMatches;
+  });
+}
+
+function renderCategoryNav() {
+  const buttons = [
+    renderCategoryButton('All categories', 'all', state.tasks.length),
+    ...state.categories.map((category) =>
+      renderCategoryButton(category, category, state.tasks.filter((task) => task.category === category).length)
+    )
+  ];
+
+  elements.categoryList.replaceChildren(...buttons);
+}
+
+function renderCategoryButton(label, value, count) {
+  const button = document.createElement('button');
+  button.className = 'category-button';
+  button.type = 'button';
+  button.dataset.categoryFilter = value;
+  button.classList.toggle('active', state.categoryFilter === value);
+
+  const text = document.createElement('span');
+  text.textContent = label;
+
+  const badge = document.createElement('span');
+  badge.className = 'nav-count';
+  badge.textContent = count;
+
+  button.append(text, badge);
+  return button;
 }
 
 function renderTask(task) {
@@ -340,8 +387,11 @@ function renderEditForm(task) {
   return form;
 }
 
-function formatRemaining(count) {
-  return `${count} ${count === 1 ? 'task' : 'tasks'} remaining`;
+function formatViewSummary(count) {
+  const taskText = `${count} ${count === 1 ? 'task' : 'tasks'}`;
+  const categoryText = state.categoryFilter === 'all' ? 'all categories' : state.categoryFilter;
+  const statusText = state.filter === 'all' ? 'all statuses' : state.filter;
+  return `${taskText} in ${categoryText} (${statusText})`;
 }
 
 function showError(message) {
@@ -471,9 +521,6 @@ function updateCategoryControls() {
 
 function renderCategoryOptions(selectedCategory = elements.category.value || 'Personal') {
   const normalizedSelected = state.categories.includes(selectedCategory) ? selectedCategory : 'Personal';
-  // #region agent log
-  fetch('http://127.0.0.1:7780/ingest/75723a16-e3c9-4bcc-981a-0bc055d4e3a0',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'052dfc'},body:JSON.stringify({sessionId:'052dfc',hypothesisId:'B',location:'public/app.js:renderCategoryOptions',message:'category options rendered',data:{requested:selectedCategory,normalizedSelected,categories:state.categories,dialogOpen:elements.repeatDialog.open===true},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   const options = [
     ...state.categories.map((category) => ({ value: category, label: category })),
     { value: 'custom', label: 'Custom category' }

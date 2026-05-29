@@ -9,82 +9,136 @@
   </head>
   <body>
     <main class="app-shell">
-      <section class="task-panel" aria-labelledby="app-title">
-        <header class="panel-header">
+      <aside class="sidebar" aria-label="Task navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">TD</div>
           <div>
-            <p class="eyebrow">Tasks</p>
-            <h1 id="app-title">To-Do List</h1>
+            <p class="eyebrow">Workspace</p>
+            <h1 id="app-title">To-Do</h1>
           </div>
-          <p id="task-count" class="task-count">0 tasks remaining</p>
+        </div>
+
+        <section class="side-section" aria-labelledby="views-title">
+          <div class="section-heading" id="views-title">Views</div>
+          <div class="nav-list">
+            <button class="nav-button active" type="button" data-filter="all">
+              <span>All tasks</span>
+              <span id="count-all" class="nav-count">0</span>
+            </button>
+            <button class="nav-button" type="button" data-filter="active">
+              <span>Active</span>
+              <span id="count-active" class="nav-count">0</span>
+            </button>
+            <button class="nav-button" type="button" data-filter="completed">
+              <span>Completed</span>
+              <span id="count-completed" class="nav-count">0</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="side-section" aria-labelledby="categories-title">
+          <div class="section-heading" id="categories-title">Categories</div>
+          <div id="category-list" class="category-list"></div>
+        </section>
+      </aside>
+
+      <section class="workspace" aria-labelledby="workspace-title">
+        <header class="workspace-header">
+          <div>
+            <p class="eyebrow">Task board</p>
+            <h2 id="workspace-title">Plan and track your work</h2>
+          </div>
+          <div class="metrics" aria-label="Task summary">
+            <div class="metric">
+              <span id="metric-remaining" class="metric-value">0</span>
+              <span class="metric-label">Remaining</span>
+            </div>
+            <div class="metric">
+              <span id="metric-completed" class="metric-value">0</span>
+              <span class="metric-label">Done</span>
+            </div>
+            <div class="metric">
+              <span id="metric-total" class="metric-value">0</span>
+              <span class="metric-label">Total</span>
+            </div>
+          </div>
         </header>
 
         <form id="task-form" class="task-form" autocomplete="off">
-          <div class="task-entry">
-            <label class="sr-only" for="task-title">New task</label>
-            <input id="task-title" name="title" type="text" maxlength="160" placeholder="Add a task" required>
-            <button id="add-task" type="submit" disabled>Add</button>
-          </div>
+          <label class="sr-only" for="task-title">New task</label>
+          <input id="task-title" name="title" type="text" maxlength="160" placeholder="Add a task" required>
+          <button id="add-task" type="submit" disabled>Add task</button>
         </form>
 
         <p id="form-error" class="form-error" role="alert"></p>
 
-        <div class="toolbar" aria-label="Task filters">
-          <div class="filters">
-            <button class="filter-button active" type="button" data-filter="all">All</button>
-            <button class="filter-button" type="button" data-filter="active">Active</button>
-            <button class="filter-button" type="button" data-filter="completed">Completed</button>
+        <div class="toolbar">
+          <p id="view-summary" class="view-summary">No tasks yet</p>
+          <div class="toolbar-actions">
+            <label class="sort-control" for="sort-tasks">
+              <span>Sort</span>
+              <select id="sort-tasks">
+                <option value="created">Newest</option>
+                <option value="priority">Priority</option>
+                <option value="category">Category</option>
+                <option value="frequency">Frequency</option>
+                <option value="title">Title</option>
+              </select>
+            </label>
+            <button id="clear-completed" class="secondary-button" type="button">Clear completed</button>
           </div>
-          <label class="sort-control" for="sort-tasks">
-            <span>Sort</span>
-            <select id="sort-tasks">
-              <option value="created">Newest</option>
-              <option value="priority">Priority</option>
-              <option value="category">Category</option>
-              <option value="frequency">Frequency</option>
-              <option value="title">Title</option>
-            </select>
-          </label>
-          <button id="clear-completed" class="secondary-button" type="button">Clear completed</button>
         </div>
 
         <ul id="task-list" class="task-list" aria-live="polite"></ul>
-        <p id="empty-state" class="empty-state">No tasks yet - add one above.</p>
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+          <p>No tasks yet - add one above.</p>
+        </div>
       </section>
     </main>
 
-    <dialog id="repeat-dialog" class="repeat-dialog" aria-labelledby="repeat-dialog-title">
-      <form id="repeat-form" class="repeat-form">
+    <dialog id="repeat-dialog" class="task-dialog" aria-labelledby="repeat-dialog-title">
+      <form id="repeat-form" class="dialog-form">
         <header class="dialog-header">
-          <h2 id="repeat-dialog-title">Task options</h2>
+          <div>
+            <p class="eyebrow">New task</p>
+            <h2 id="repeat-dialog-title">Task options</h2>
+          </div>
           <p id="repeat-task-name" class="dialog-task-name"></p>
         </header>
 
-        <label class="repeat-toggle">
-          <input id="repeat-task" type="checkbox">
-          <span>Repeat task</span>
-        </label>
+        <section class="dialog-section" aria-label="Repeat settings">
+          <label class="repeat-toggle">
+            <input id="repeat-task" type="checkbox">
+            <span>Repeat task</span>
+          </label>
 
-        <div id="repeat-fields" class="repeat-fields">
-          <label for="repeat-frequency">Frequency</label>
-          <select id="repeat-frequency" disabled>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="days">Custom days</option>
-          </select>
+          <div id="repeat-fields" class="repeat-fields">
+            <label for="repeat-frequency">Frequency</label>
+            <select id="repeat-frequency" disabled>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="days">Custom days</option>
+            </select>
 
-          <fieldset id="repeat-days" class="repeat-days" hidden disabled>
-            <legend>Repeat on</legend>
-            <label><input type="checkbox" value="mon" disabled> Mon</label>
-            <label><input type="checkbox" value="tue" disabled> Tue</label>
-            <label><input type="checkbox" value="wed" disabled> Wed</label>
-            <label><input type="checkbox" value="thu" disabled> Thu</label>
-            <label><input type="checkbox" value="fri" disabled> Fri</label>
-            <label><input type="checkbox" value="sat" disabled> Sat</label>
-            <label><input type="checkbox" value="sun" disabled> Sun</label>
-          </fieldset>
-        </div>
+            <fieldset id="repeat-days" class="repeat-days" hidden disabled>
+              <legend>Repeat on</legend>
+              <label><input type="checkbox" value="mon" disabled> Mon</label>
+              <label><input type="checkbox" value="tue" disabled> Tue</label>
+              <label><input type="checkbox" value="wed" disabled> Wed</label>
+              <label><input type="checkbox" value="thu" disabled> Thu</label>
+              <label><input type="checkbox" value="fri" disabled> Fri</label>
+              <label><input type="checkbox" value="sat" disabled> Sat</label>
+              <label><input type="checkbox" value="sun" disabled> Sun</label>
+            </fieldset>
+          </div>
+        </section>
 
-        <div class="option-grid">
+        <section class="dialog-section option-grid" aria-label="Task metadata">
           <label for="task-priority">Priority</label>
           <select id="task-priority">
             <option value="low">Low</option>
@@ -104,7 +158,7 @@
 
           <label id="custom-category-label" for="custom-category" hidden>Custom category</label>
           <input id="custom-category" type="text" maxlength="40" placeholder="Category name" hidden disabled>
-        </div>
+        </section>
 
         <p id="repeat-error" class="dialog-error" role="alert"></p>
 
