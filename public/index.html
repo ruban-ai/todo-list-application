@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>To-Do List</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="task-panel" aria-labelledby="app-title">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">Tasks</p>
+            <h1 id="app-title">To-Do List</h1>
+          </div>
+          <p id="task-count" class="task-count">0 tasks remaining</p>
+        </header>
+
+        <form id="task-form" class="task-form" autocomplete="off">
+          <div class="task-entry">
+            <label class="sr-only" for="task-title">New task</label>
+            <input id="task-title" name="title" type="text" maxlength="160" placeholder="Add a task" required>
+            <button id="add-task" type="submit" disabled>Add</button>
+          </div>
+        </form>
+
+        <p id="form-error" class="form-error" role="alert"></p>
+
+        <div class="toolbar" aria-label="Task filters">
+          <div class="filters">
+            <button class="filter-button active" type="button" data-filter="all">All</button>
+            <button class="filter-button" type="button" data-filter="active">Active</button>
+            <button class="filter-button" type="button" data-filter="completed">Completed</button>
+          </div>
+          <label class="sort-control" for="sort-tasks">
+            <span>Sort</span>
+            <select id="sort-tasks">
+              <option value="created">Newest</option>
+              <option value="priority">Priority</option>
+              <option value="category">Category</option>
+              <option value="frequency">Frequency</option>
+              <option value="title">Title</option>
+            </select>
+          </label>
+          <button id="clear-completed" class="secondary-button" type="button">Clear completed</button>
+        </div>
+
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+        <p id="empty-state" class="empty-state">No tasks yet - add one above.</p>
+      </section>
+    </main>
+
+    <dialog id="repeat-dialog" class="repeat-dialog" aria-labelledby="repeat-dialog-title">
+      <form id="repeat-form" class="repeat-form">
+        <header class="dialog-header">
+          <h2 id="repeat-dialog-title">Task options</h2>
+          <p id="repeat-task-name" class="dialog-task-name"></p>
+        </header>
+
+        <label class="repeat-toggle">
+          <input id="repeat-task" type="checkbox">
+          <span>Repeat task</span>
+        </label>
+
+        <div id="repeat-fields" class="repeat-fields">
+          <label for="repeat-frequency">Frequency</label>
+          <select id="repeat-frequency" disabled>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="days">Custom days</option>
+          </select>
+
+          <fieldset id="repeat-days" class="repeat-days" hidden disabled>
+            <legend>Repeat on</legend>
+            <label><input type="checkbox" value="mon" disabled> Mon</label>
+            <label><input type="checkbox" value="tue" disabled> Tue</label>
+            <label><input type="checkbox" value="wed" disabled> Wed</label>
+            <label><input type="checkbox" value="thu" disabled> Thu</label>
+            <label><input type="checkbox" value="fri" disabled> Fri</label>
+            <label><input type="checkbox" value="sat" disabled> Sat</label>
+            <label><input type="checkbox" value="sun" disabled> Sun</label>
+          </fieldset>
+        </div>
+
+        <div class="option-grid">
+          <label for="task-priority">Priority</label>
+          <select id="task-priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+
+          <label for="task-category">Category</label>
+          <select id="task-category">
+            <option value="Personal">Personal</option>
+            <option value="Work">Work</option>
+            <option value="Fitness">Fitness</option>
+            <option value="Errands">Errands</option>
+            <option value="Finance">Finance</option>
+            <option value="custom">Custom category</option>
+          </select>
+
+          <label id="custom-category-label" for="custom-category" hidden>Custom category</label>
+          <input id="custom-category" type="text" maxlength="40" placeholder="Category name" hidden disabled>
+        </div>
+
+        <p id="repeat-error" class="dialog-error" role="alert"></p>
+
+        <div class="dialog-actions">
+          <button id="repeat-cancel" class="cancel" type="button">Cancel</button>
+          <button class="save" type="submit">Create task</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

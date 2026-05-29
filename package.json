@@ -1,0 +1,13 @@
+{
+  "name": "todo-list-application",
+  "version": "1.0.0",
+  "description": "A dependency-free full-stack to-do list application with JSON persistence.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
